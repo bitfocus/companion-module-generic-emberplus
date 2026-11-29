@@ -22,7 +22,7 @@ Defines matrix behaviour.
 
 ### Paths to Monitor
 
-Paths defined here will be registed with the host on initialisation, for use in actions and feedbacks. With **Parameter - Values** selected in Connection Variables they also get variables, and stream parameters among them with **Parameter - Streams**.
+Paths defined here will be registered with the device on initialisation, for use in actions and feedbacks. With **Parameter - Values** selected in Connection Variables they also get variables, and stream parameters among them with **Parameter - Streams**.
 
 ### Discover Elements Matching
 
@@ -38,7 +38,7 @@ What is found:
 - **Functions** are listed in Invoke Function's dropdown.
 - **Matrices** are listed in the log, with their paths, to add to Paths to matrices if wanted. They aren't loaded.
 
-Discovered parameters and functions are known by their numeric paths, eg `1.3.2`: in the dropdowns, so in the actions and feedbacks that use them, and in the variables' names. Tick **Discovered Paths by Identifier** to know them by their paths of identifiers instead, eg `Inputs.Ch1.Gain`, for a device whose identifiers stay the same while its numbers change. An element whose identifiers can't make a path that reads back as itself keeps its numbers: one with a `.` or `/` in an identifier, a numeric path in brackets (as `Input[1]`, which a path field reads as the path `1`), spaces at either end of the path, or a path another element already has. Other brackets, as in `Gain [dB]`, and spaces within are fine. Changing the option changes the paths, so actions and feedbacks set up with the other kind keep it.
+Discovered parameters and functions are known by their OID paths, eg `1.3.2`: in the dropdowns, so in the actions and feedbacks that use them, and in the variables' names. Tick **Discovered Paths by Identifier** to know them by their identifier paths instead, eg `Inputs.Ch1.Gain`, for a device whose identifiers stay the same while its OID paths change. An element whose identifier path doesn't read back as itself keeps its OID path: one with a `.` or `/` in an identifier, an OID path in brackets (as `Input[1]`, which a path field reads as the OID path `1`), spaces at either end of the path, or a path another element already has. Other brackets, as in `Gain [dB]`, and spaces within are fine. Changing the option changes the paths, so actions and feedbacks set up with the other kind keep it.
 
 The walk runs on connecting and after the config is saved, breadth-first, and only into the parts of the tree the patterns lead to. Each node walked is a request to the device, which then reports changes below it for as long as the connection lasts, so keep the patterns narrow on a large device. **Discovery Node Limit** and **Discovery Parameter Limit**, 2048 each by default, stop the walk with a warning in the log. A summary is logged after each walk.
 
@@ -52,7 +52,7 @@ What the connection makes variables for:
 - **Matrix - Connections**: a variable for each target of each configured matrix, holding the sources connected to it, eg `matrix_1.4_target_1001_sources`: for an N:N matrix their numbers, as an array (empty for none); for any other, where a target takes one source, its number, or nothing for none.
 - **Matrix - Target Disposition**: a variable for each target of each configured matrix, holding its connection's disposition as the device last reported it, eg `matrix_1.4_target_1001_disposition`: `tally` (the connection as it stands), `modified` (just changed), `pending` (a change queued, to be made later) or `locked` (the target refuses changes). A connection reported without one is a tally. Nothing until the matrix's connections have loaded, or for a target the device hasn't reported a connection for. The Matrix Property feedback's Connection Disposition gives the same.
 
-Whatever is chosen here, each matrix found on the device has variables of its own: `matrix_<path>_name`, its description, or else its path by identifiers; `matrix_<path>_targets` and `matrix_<path>_sources`, the numbers of all its targets and sources, as arrays; and `matrix_<path>_type`, its type: `oneToN`, `oneToOne` or `nToN`. An N:N matrix also has `matrix_<path>_max_connects_per_target` and `matrix_<path>_max_total_connects`, its connection limits: as the device gives them, or else its source count, and its target count times its source count, as the specification has it.
+Whatever is chosen here, each matrix found on the device has variables of its own: `matrix_<path>_name`, its description, or else its identifier path; `matrix_<path>_targets` and `matrix_<path>_sources`, the numbers of all its targets and sources, as arrays; and `matrix_<path>_type`, its type: `oneToN`, `oneToOne` or `nToN`. An N:N matrix also has `matrix_<path>_max_connects_per_target` and `matrix_<path>_max_total_connects`, its connection limits: as the device gives them, or else its source count, and its target count times its source count, as the specification has it.
 
 ### Apply Formula and Factor to Parameter Variables
 
@@ -72,19 +72,21 @@ Logs the Ember+ library's debug output, under the source `ember plus`, the full 
 
 ## Paths
 
-Central to the concept of ember+ is the address or path of the data element you wish to monitor or change. There are several ways to represent these in the module. Principally as decimals and strings. Regardless of the preferred method, one should be consistent - undesired behaviour can occur if the same path is specified in both methods across different actions and feedbacks.
+Every element of an Ember+ tree, be it a node, a parameter, a function or a matrix, has a path, by which actions, feedbacks and the module config name it. A path can be written in two ways. Whichever you choose, be consistent: the same parameter given by both is registered twice, and gets two variables.
 
-- ### Decimal: 1.2.3.4
+- ### OID Path: 1.2.3.4
 
-  Paths can always be entered as a decimal address (ie _1.2.3.4_). Forward slashes, as used in Ember+ Viewer, will be automatically substituted.
+  Each element on the way by its number, from the top of the tree, eg _1.2.3.4_: the path as the Ember+ specification encodes it, a RELATIVE-OID. Ember+ Viewer shows these with slashes, _1/2/3/4_. Slashes are read as dots, so a path can be pasted either way.
 
-- ### String: Path.To.Ember.Node
+- ### Identifier Path: Device.Inputs.Gain
 
-  Paths can also be entered as a period seperated string. Such as _Path.To.Ember.Node_. These text paths can be found in Ember Plus Viewer, however they need to be reformatted to use period seperators rather than forward slashes. Note: ' ' & '#' characters used in ember paths are not supported for use in variables by companion, and will be replaced by '\_' in variable ids - the path can still be used in actions and feedbacks however.
+  Each element on the way by its identifier, eg _Device.Inputs.Gain_, as Ember+ Viewer shows them (with slashes, which are read as dots here too). A segment matching no identifier is matched by description, and then by number, so an element without an identifier can be given by its number: _Device.3.Gain_. A path of numbers only is always an OID path. An identifier containing a `.` or a `/` can't be written in a path: give that element by its OID path instead.
 
-- ### Decimal in Brackets: My Useful Ember Path [1.2.3.4]
+  A variable is named by its path as given. Companion allows only letters, digits, `-`, `_` and `.` in a variable's id, so any other character becomes `_`: _Line In.Gain_ gets the variable `Line_In.Gain`. The path itself still works as typed in actions and feedbacks.
 
-  Any path field that contains brackets [] will just use the contents enclosed in the brackets as the path, if it is a valid decimal path. Thus you can copy paste any path with text and decimals from Ember Plus Viewer, and keep the text for readability or enter your own description _This is a very useful path[1.2.3.4]_. Only the path will be used for variable creation. This method cannot be used in config fields.
+- ### OID Path in Brackets: My Useful Ember Path[1.2.3.4]
+
+  Where a path's last brackets hold an OID path, only that OID path is used. So a path with text and numbers can be pasted from Ember+ Viewer, keeping the text for readability, or a description of your own can be given: _This is a very useful path[1.2.3.4]_. Only the OID path is used for the variable. Brackets holding anything else are part of the path, as in an identifier such as _Gain [dB]_. This form can't be used in config fields.
 
 - ### Variables and Expressions
 
@@ -178,7 +180,7 @@ Returns a property of a parameter to a button's local variable, chosen from:
 - **Value by Formula / Factor**: the value as a number, by the parameter's formula, or else divided by its factor: what Set Value Integer and Set Value Real take, and what the parameter variables hold with Apply Formula and Factor on. A parameter with neither returns its value as reported; an enumeration, its number.
 - **Value with Units**: the value by its formula or factor, formatted by the parameter's format, with its unit, eg `-12.5 dB`.
 - **Minimum by Formula / Factor**, **Maximum by Formula / Factor** and **Step by Formula / Factor**: the same for its range, lower end first, and its step. An enumeration stating no range takes its entries'; an integer stating no step takes 1. A real without a step has none.
-- **Identifier Path**: the parameter's path by the identifiers of it and the nodes above it, eg `Device.Inputs.Gain`.
+- **Identifier Path**: the parameter's identifier path, the identifiers of it and the nodes above it, eg `Device.Inputs.Gain`.
 - **Value as Enumeration Entry**: the name of the value's entry, from the parameter's enumeration map or enumeration. A parameter with neither returns its value as reported. This replaces the Return ENUM checkbox of earlier versions.
 - The parameter's own properties, as the provider reports them: Identifier, Description, Type, Access, Minimum, Maximum, Default Value, Factor, Format, Step, Online, Stream Identifier, Stream Descriptor, Schema Identifiers and Template Reference. A property the provider doesn't report returns nothing.
 

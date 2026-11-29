@@ -167,7 +167,7 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			id: 'discoveryByIdentifier',
 			label: 'Discovered Paths by Identifier',
 			tooltip:
-				"Know discovered parameters and functions by their path of identifiers, eg Inputs.Ch1.Gain, rather than numbers, eg 1.3.2: in the dropdowns, the actions and feedbacks that use them, and the variables' names. For a device whose identifiers stay put while its numbers change. One whose identifiers can't make a path that reads back as itself (a . or / in one, a number in brackets, or a path another has) keeps its numbers",
+				"Know discovered parameters and functions by their identifier paths, eg Inputs.Ch1.Gain, rather than their OID paths, eg 1.3.2: in the dropdowns, the actions and feedbacks that use them, and the variables' names. For a device whose identifiers stay put while its OID paths change. One whose identifier path doesn't read back as itself (a . or / in an identifier, an OID path in brackets, or a path another has) keeps its OID path",
 			width: 6,
 			default: false,
 			isVisibleExpression: `!!$(options:discoveryPatterns)`,

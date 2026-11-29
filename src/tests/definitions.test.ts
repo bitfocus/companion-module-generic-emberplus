@@ -232,6 +232,17 @@ describe('the API 2 upgrade matches the definitions', () => {
 	})
 })
 
+// Companion checks each option against its field before running the action (parseEntityOptions), plain values too
+describe('Set Host', () => {
+	it('takes an empty host, which keeps the current one: its field sets no minimum length', () => {
+		const host = all.actions[ActionId.SetHost].options.find((option) => option.id === 'host') as Field & {
+			minLength?: number
+		}
+		expect(host).toMatchObject({ type: 'textinput' })
+		expect(host.minLength ?? 0).toBe(0)
+	})
+})
+
 describe('ramp actions', () => {
 	/** A writeable parameter of each type, and a read-only Integer */
 	function typedState(): EmberPlusState {

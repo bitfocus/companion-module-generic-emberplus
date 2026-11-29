@@ -520,7 +520,8 @@ export function GetActionsList(
 					id: 'host',
 					useVariables: true,
 					default: config.host ?? '',
-					minLength: 1,
+					// No minLength: Companion checks every option against its field before the action runs, and would fail
+					// an empty host, which keeps the current one, so the action can change the port alone
 					tooltip:
 						'The Hostname/IP of the Ember+ provider. Overrides any device selected by Bonjour. Leave empty to keep the current host.',
 				},

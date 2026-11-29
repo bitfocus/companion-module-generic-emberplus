@@ -785,7 +785,10 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 		if (byIdentifier) {
 			const kept = [...parameterPaths, ...functionPaths].filter(([number, path]) => number === path).length
 			if (kept > 0) {
-				this.log('info', `Discovery: ${kept} elements keep their numeric paths, as their identifiers can't make one`)
+				this.log(
+					'info',
+					`Discovery: ${kept} elements keep their OID paths, as their identifier paths don't read back as themselves`,
+				)
 			}
 		}
 		this.logDiscovery(found, limits)
