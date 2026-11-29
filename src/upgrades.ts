@@ -785,8 +785,8 @@ function setValueFactorRemoved(_context: Context, props: Props): Result {
 	return result
 }
 
-// 3.0, tree discovery: its three config fields, for a connection made before them. The patterns empty (no
-// discovery, as before), the limits at their default. A separate script, so that a connection already upgraded by a
+// 3.0, tree discovery: its config fields, for a connection made before them. The patterns empty (no discovery, as
+// before), the limits at their default, discovered paths by numbers. A separate script, so that a connection already upgraded by a
 // 3.0 pre-release gets it too.
 function discoveryConfigAdded(_context: Context, props: Props): Result {
 	const result = emptyResult()
@@ -796,6 +796,7 @@ function discoveryConfigAdded(_context: Context, props: Props): Result {
 	if (config.discoveryPatterns === undefined) added.discoveryPatterns = ''
 	if (config.discoveryNodeLimit === undefined) added.discoveryNodeLimit = discoveryLimitDefault
 	if (config.discoveryParameterLimit === undefined) added.discoveryParameterLimit = discoveryLimitDefault
+	if (config.discoveryByIdentifier === undefined) added.discoveryByIdentifier = false
 	if (Object.keys(added).length > 0) result.updatedConfig = { ...config, ...added }
 	return result
 }

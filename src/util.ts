@@ -26,6 +26,7 @@ import { isNToN, type MatrixInfo } from './matrices.js'
 import { NoSource } from './matrixOptions.js'
 import { withValidFactor } from './factor.js'
 import { elementLabel } from './identifiers.js'
+import { resolvePath } from './paths.js'
 import { EmberNumberRange, type NumericParameterType } from './ranges.js'
 import { EmberPlusState } from './state.js'
 import { Model as EmberModel, type Types as EmberTypes } from '@phillipivan/emberplus-connection'
@@ -193,22 +194,6 @@ export function calcRelativeNumber(
 	if (!isNaN(minLimit)) newValue = newValue < minLimit ? minLimit : newValue
 	if (!isNaN(maxLimit)) newValue = newValue > maxLimit ? maxLimit : newValue
 	return newValue
-}
-
-export function resolvePath(path: string): string {
-	const pathString: string = path.replaceAll('/', '.').trim()
-	const lastOpenBracket = pathString.lastIndexOf('[')
-	const lastCloseBracket = pathString.lastIndexOf(']')
-
-	// Check if both brackets exist and close bracket comes after open bracket
-	if (lastOpenBracket !== -1 && lastCloseBracket !== -1 && lastCloseBracket > lastOpenBracket) {
-		const candidate = pathString.substring(lastOpenBracket + 1, lastCloseBracket)
-		if (/^\d+(\.\d+)*$/.test(candidate)) {
-			return candidate
-		}
-	}
-
-	return pathString
 }
 
 /** The path of an action or feedback. Companion has already resolved it when the field is an expression */
@@ -540,3 +525,6 @@ export function discoverFunctionsFromTree(
 		}
 	}
 }
+
+// Where it was defined: the actions, feedbacks, upgrades and instance import it from here
+export { resolvePath }

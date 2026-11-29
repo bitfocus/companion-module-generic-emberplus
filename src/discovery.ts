@@ -1,4 +1,5 @@
 import { Model as EmberModel, type EmberClient } from '@phillipivan/emberplus-connection'
+import { resolvePath } from './paths.js'
 
 /*
  * Discovering parameters, functions and matrices by walking the provider's tree, as far as the Discover Elements
@@ -127,6 +128,8 @@ export class DiscoveryPatterns {
 export interface DiscoveredElement<T extends EmberModel.EmberElement> {
 	path: string
 	identifierPath: string
+	/** Its path, element by element, with each one's identifier */
+	elements: PathElement[]
 	element: EmberModel.NumberedTreeNode<T>
 }
 
@@ -212,6 +215,7 @@ export async function discoverTree(
 				found.parameters.push({
 					path,
 					identifierPath,
+					elements,
 					element: child as EmberModel.NumberedTreeNode<EmberModel.Parameter>,
 				})
 				return true
@@ -220,6 +224,7 @@ export async function discoverTree(
 					found.functions.push({
 						path,
 						identifierPath,
+						elements,
 						element: child as EmberModel.NumberedTreeNode<EmberModel.EmberFunction>,
 					})
 				}
@@ -229,6 +234,7 @@ export async function discoverTree(
 					found.matrices.push({
 						path,
 						identifierPath,
+						elements,
 						element: child as EmberModel.NumberedTreeNode<EmberModel.Matrix>,
 					})
 				}
@@ -285,4 +291,44 @@ export async function discoverTree(
 		level = next
 	}
 	return found
+}
+
+/** Whether an identifier can be one segment of a path: not empty, and without a `.`, which separates segments */
+function isPathSegment(identifier: string): boolean {
+	return identifier !== '' && !identifier.includes('.')
+}
+
+/**
+ * The path each discovered element is to be known by: its numeric path, or with `byIdentifier` its path by
+ * identifiers, which some devices keep while the numbers change. The library's getElementByPath resolves such a path
+ * segment by segment, by identifier, or else description, or else number, so an element without an identifier stands
+ * by its number. An element keeps its numeric path where its path by identifiers can't stand for it:
+ *
+ * - an identifier on the way that can't be a segment: empty, or with a `.` (`isPathSegment`)
+ * - a path an action or feedback would read as another (`resolvePath`): with a `/`, which it takes as a `.`; with
+ *   spaces at either end, which it trims; or whose last `[…]` holds a numeric path, which it takes alone. Brackets
+ *   holding anything else are fine, as are spaces within: both are legal in an identifier
+ * - a path of digits only, other than its numeric path, which would be read as numbers
+ * - a path an element before it in the list was given: the first keeps it
+ *
+ * Returns each element's numeric path mapped to the path it is to be known by.
+ */
+export function discoveredPaths(
+	found: ReadonlyArray<Pick<DiscoveredElement<EmberModel.EmberElement>, 'path' | 'elements'>>,
+	byIdentifier: boolean,
+): Map<string, string> {
+	const paths = new Map<string, string>()
+	const taken = new Set<string>()
+	for (const { path, elements } of found) {
+		let key = path
+		if (byIdentifier && elements.every(({ identifier }) => identifier === undefined || isPathSegment(identifier))) {
+			const candidate = elements.map(({ identifier, number }) => identifier ?? String(number)).join('.')
+			const readAsNumbers = /^\d+(\.\d+)*$/.test(candidate) && candidate !== path
+			const readAsAnother = resolvePath(candidate) !== candidate
+			if (!readAsNumbers && !readAsAnother && !taken.has(candidate)) key = candidate
+		}
+		taken.add(key)
+		paths.set(path, key)
+	}
+	return paths
 }

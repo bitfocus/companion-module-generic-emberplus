@@ -22,7 +22,13 @@ import {
 	type Types as EmberTypes,
 } from '@phillipivan/emberplus-connection'
 import { describe } from './logging.js'
-import { discoverTree, discoveryLimitDefault, DiscoveryPatterns, type Discovered } from './discovery.js'
+import {
+	discoveredPaths,
+	discoverTree,
+	discoveryLimitDefault,
+	DiscoveryPatterns,
+	type Discovered,
+} from './discovery.js'
 import {
 	applyLabelChanges,
 	changedTargets,
@@ -149,11 +155,14 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 		{ kinds: string; definitions: CompanionVariableDefinitions; serialised: string } | undefined
 	private statusManager = new StatusManager(this, { status: InstanceStatus.Connecting, message: 'Initialising' }, 2000)
 	/**
-	 * The parameters discovery added, by numeric path: those not registered otherwise. Their changes come through the
-	 * 'change' event, not a callback of their own, so registering them costs no request each
+	 * The parameters discovery added, by the path they are known by (by numbers, or with Discovered Paths by Identifier
+	 * by identifiers): those not registered otherwise. Their changes come through the 'change' event, not a callback of
+	 * their own, so registering them costs no request each
 	 */
 	private discoveredParameters: Set<string> = new Set()
-	/** The functions discovery added, by numeric path */
+	/** Each discovered parameter's numeric path, as the 'change' event gives it, to the path it is known by */
+	private discoveredByNumber: Map<string, string> = new Map()
+	/** The functions discovery added, by the path they are known by */
 	private discoveredFunctions: Set<string> = new Set()
 	/** Each discovery's number, so that one a config change or a newer discovery overtakes is dropped */
 	private discoveryGeneration = 0
@@ -273,6 +282,7 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 		this.recordedConnections.clear()
 		// state.clear has forgotten what they found; a walk under way is for the old client
 		this.discoveredParameters.clear()
+		this.discoveredByNumber.clear()
 		this.discoveredFunctions.clear()
 		this.discoveryGeneration++
 		this.discoveryPending = false
@@ -687,10 +697,12 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 	private followDiscoveredParameters(changes: TreeChange[]): void {
 		for (const change of changes) {
 			if (change.kind !== TreeChangeKind.Updated) continue
-			if (!this.discoveredParameters.has(change.path) || this.pathCallbacks.has(change.path)) continue
+			// By the path it is known by: its numbers, or its identifiers
+			const path = this.discoveredByNumber.get(change.path)
+			if (path === undefined || this.pathCallbacks.has(path)) continue
 			if (change.element.contents.type !== EmberModel.ElementType.Parameter) continue
-			this.handleChangedValue(change.path, change.element).catch((e) =>
-				this.log('error', `Error handling parameter ${change.path}: ${describe(e)}`),
+			this.handleChangedValue(path, change.element).catch((e) =>
+				this.log('error', `Error handling parameter ${path}: ${describe(e)}`),
 			)
 		}
 	}
@@ -732,10 +744,17 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 		})
 		if (found.abandoned || !isCurrent()) return
 
+		// The paths they are to be known by: their numbers, or with Discovered Paths by Identifier their identifiers
+		const byIdentifier = Boolean(this.config.discoveryByIdentifier)
+		const parameterPaths = discoveredPaths(found.parameters, byIdentifier)
+		const functionPaths = discoveredPaths(found.functions, byIdentifier)
+		const byNumber = new Map<string, string>()
 		const parameters = new Set<string>()
 		const withVariables: string[] = []
 		const variables = this.parameterVariables.values
-		for (const { path, element } of found.parameters) {
+		for (const discovered of found.parameters) {
+			const { element } = discovered
+			const path = parameterPaths.get(discovered.path) ?? discovered.path
 			// One registered otherwise (configured, or used) stays as it is
 			if (
 				!this.discoveredParameters.has(path) &&
@@ -743,6 +762,7 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 			)
 				continue
 			parameters.add(path)
+			byNumber.set(discovered.path, path)
 			this.state.updateParameterMap(path, element)
 			const parameter = this.state.parameters.get(path) ?? element.contents
 			if (variables && !isStreamParameter(parameter)) {
@@ -751,14 +771,23 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 			}
 		}
 		const functions = new Set<string>()
-		for (const { path, element } of found.functions) {
+		for (const discovered of found.functions) {
+			const { element } = discovered
+			const path = functionPaths.get(discovered.path) ?? discovered.path
 			if (!this.discoveredFunctions.has(path) && this.state.functions.has(path)) continue
 			functions.add(path)
 			this.state.updateFunctionMap(path, element)
 		}
 		this.forgetDiscovered(parameters, functions)
 		this.discoveredParameters = parameters
+		this.discoveredByNumber = byNumber
 		this.discoveredFunctions = functions
+		if (byIdentifier) {
+			const kept = [...parameterPaths, ...functionPaths].filter(([number, path]) => number === path).length
+			if (kept > 0) {
+				this.log('info', `Discovery: ${kept} elements keep their numeric paths, as their identifiers can't make one`)
+			}
+		}
 		this.logDiscovery(found, limits)
 		// The definitions first: the module host drops a value for a variable it has no definition of yet
 		this.updateDiscoveredDefinitions()
@@ -785,7 +814,10 @@ export default class EmberPlusInstance extends InstanceBase<ModuleTypes> {
 			forgot = true
 			if (!this.pathCallbacks.has(path)) this.state.forgetElement(path)
 		}
-		if (parameters.size === 0) this.discoveredParameters.clear()
+		if (parameters.size === 0) {
+			this.discoveredParameters.clear()
+			this.discoveredByNumber.clear()
+		}
 		if (functions.size === 0) this.discoveredFunctions.clear()
 		return forgot
 	}

@@ -38,6 +38,8 @@ What is found:
 - **Functions** are listed in Invoke Function's dropdown.
 - **Matrices** are listed in the log, with their paths, to add to Paths to matrices if wanted. They aren't loaded.
 
+Discovered parameters and functions are known by their numeric paths, eg `1.3.2`: in the dropdowns, so in the actions and feedbacks that use them, and in the variables' names. Tick **Discovered Paths by Identifier** to know them by their paths of identifiers instead, eg `Inputs.Ch1.Gain`, for a device whose identifiers stay the same while its numbers change. An element whose identifiers can't make a path that reads back as itself keeps its numbers: one with a `.` or `/` in an identifier, a numeric path in brackets (as `Input[1]`, which a path field reads as the path `1`), spaces at either end of the path, or a path another element already has. Other brackets, as in `Gain [dB]`, and spaces within are fine. Changing the option changes the paths, so actions and feedbacks set up with the other kind keep it.
+
 The walk runs on connecting and after the config is saved, breadth-first, and only into the parts of the tree the patterns lead to. Each node walked is a request to the device, which then reports changes below it for as long as the connection lasts, so keep the patterns narrow on a large device. **Discovery Node Limit** and **Discovery Parameter Limit**, 2048 each by default, stop the walk with a warning in the log. A summary is logged after each walk.
 
 ### Connection Variables

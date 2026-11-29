@@ -54,7 +54,12 @@ function upgrade(
 }
 
 /** The discovery config fields every upgraded config ends with (discoveryConfigAdded) */
-const discoveryAdded = { discoveryPatterns: '', discoveryNodeLimit: 2048, discoveryParameterLimit: 2048 }
+const discoveryAdded = {
+	discoveryPatterns: '',
+	discoveryNodeLimit: 2048,
+	discoveryParameterLimit: 2048,
+	discoveryByIdentifier: false,
+}
 
 /** The index of the API 2 script, so a test can start from a connection last upgraded by 2.9 */
 const API2 = UpgradeScripts.findIndex((script) => script.name === 'v300')
@@ -805,25 +810,22 @@ describe('the discovery config upgrade (3.0)', () => {
 
 	it('adds the patterns empty, and the limits at their default, keeping the rest', () => {
 		const { config } = upgrade({ config: before }, DISCOVERY)
-		expect(config).toEqual({
-			...before,
-			discoveryPatterns: '',
-			discoveryNodeLimit: 2048,
-			discoveryParameterLimit: 2048,
-		})
+		expect(config).toEqual({ ...before, ...discoveryAdded })
 	})
 
 	it('leaves the fields a config has', () => {
-		const set = { ...before, discoveryPatterns: 'Inputs.**', discoveryNodeLimit: 100, discoveryParameterLimit: 50 }
+		const set = {
+			...before,
+			discoveryPatterns: 'Inputs.**',
+			discoveryNodeLimit: 100,
+			discoveryParameterLimit: 50,
+			discoveryByIdentifier: true,
+		}
 		const script = UpgradeScripts[DISCOVERY]
 		const result = script({ currentConfig: set }, { config: set, secrets: null, actions: [], feedbacks: [] })
 		expect(result.updatedConfig).toBeNull()
 		const some = { ...before, discoveryPatterns: 'Inputs.**' }
-		expect(upgrade({ config: some }, DISCOVERY).config).toEqual({
-			...some,
-			discoveryNodeLimit: 2048,
-			discoveryParameterLimit: 2048,
-		})
+		expect(upgrade({ config: some }, DISCOVERY).config).toEqual({ ...discoveryAdded, ...some })
 	})
 
 	// Buttons imported into a connection already upgraded come without a config

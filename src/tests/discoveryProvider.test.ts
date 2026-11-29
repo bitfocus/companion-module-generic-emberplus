@@ -247,6 +247,71 @@ describe('discovery against a provider', () => {
 		})
 	})
 
+	describe('with Discovered Paths by Identifier', () => {
+		// For a device whose identifiers stay while its numbers change: the dropdowns, and so the actions, and the
+		// variables are by identifiers
+		it('lists parameters and functions, and names variables, by their paths by identifiers', async () => {
+			const { instance } = await connect({
+				discoveryPatterns: 'device.Inputs.*.Gain, device.Recall',
+				discoveryByIdentifier: true,
+			})
+			await vi.waitFor(() =>
+				expect(pathChoices(latest(instance.setActionDefinitions), 'setValueInt')).toContain('device.Inputs.Ch2.Gain'),
+			)
+			const actions = latest(instance.setActionDefinitions)
+			expect(pathChoices(actions, 'setValueInt')).toEqual(['device.Inputs.Ch1.Gain', 'device.Inputs.Ch2.Gain'])
+			expect(actions.invokeFunction.options[0].choices.map((c: any) => c.id)).toContain('device.Recall')
+			const defined = Object.keys(latest(instance.setVariableDefinitions))
+			expect(defined).toContain('device.Inputs.Ch1.Gain')
+			expect(defined).not.toContain('1.1.1.1')
+			await vi.waitFor(() => expect(variables(instance)['device.Inputs.Ch1.Gain']).toBe(0))
+		})
+
+		// The 'change' event gives the numeric path: it is followed under the path the parameter is known by
+		it('follows a change under the path by identifiers', async () => {
+			const { instance, server, ch1Gain } = await connect({
+				discoveryPatterns: 'device.Inputs.*.Gain',
+				discoveryByIdentifier: true,
+			})
+			await vi.waitFor(() => expect(variables(instance)['device.Inputs.Ch1.Gain']).toBe(0))
+			server.update(ch1Gain, { value: 6 })
+			await vi.waitFor(() => expect(variables(instance)['device.Inputs.Ch1.Gain']).toBe(6))
+			expect(variables(instance)).not.toHaveProperty('1.1.1.1')
+		})
+
+		// The library resolves a path by identifiers: an action stored with one sets the parameter
+		it('sets a parameter by its path by identifiers', async () => {
+			const { instance, ch1Gain } = await connect({
+				discoveryPatterns: 'device.Inputs.*.Gain',
+				discoveryByIdentifier: true,
+				variables: [],
+			})
+			await vi.waitFor(() =>
+				expect(pathChoices(latest(instance.setActionDefinitions), 'setValueInt')).toContain('device.Inputs.Ch1.Gain'),
+			)
+			await latest(instance.setActionDefinitions).setValueInt.callback(
+				{ id: 'act1', options: { path: 'device.Inputs.Ch1.Gain', value: 8, relative: false, deviceUnits: false } },
+				{ signal: new AbortController().signal },
+			)
+			await vi.waitFor(() => expect(ch1Gain.contents.value).toBe(8))
+		})
+
+		it('changes the paths over when the option is changed', async () => {
+			const { instance, config } = await connect({ discoveryPatterns: 'device.Inputs.*.Gain' })
+			await vi.waitFor(() => expect(Object.keys(latest(instance.setVariableDefinitions))).toContain('1.1.1.1'))
+			instance.log.mockClear()
+			await instance.configUpdated({ ...config, discoveryByIdentifier: true })
+			await vi.waitFor(() => expect(logged(instance, 'Discovered ')).toBeDefined(), { timeout: 3000 })
+			const defined = Object.keys(latest(instance.setVariableDefinitions))
+			expect(defined).toContain('device.Inputs.Ch1.Gain')
+			expect(defined).not.toContain('1.1.1.1')
+			expect(pathChoices(latest(instance.setActionDefinitions), 'setValueInt')).toEqual([
+				'device.Inputs.Ch1.Gain',
+				'device.Inputs.Ch2.Gain',
+			])
+		})
+	})
+
 	it('forgets what a later discovery no longer finds, after a config change', async () => {
 		const { instance, config } = await connect({ discoveryPatterns: 'device.Inputs.*.Gain, device.Outputs.**' })
 		await vi.waitFor(() => expect(pathChoices(latest(instance.setActionDefinitions), 'setValueInt')).toContain('1.4.1'))

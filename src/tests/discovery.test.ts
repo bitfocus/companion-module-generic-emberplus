@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { Model as EmberModel } from '@phillipivan/emberplus-connection'
-import { DiscoveryPatterns, discoverTree, type PathElement } from '../discovery.js'
+import { discoveredPaths, DiscoveryPatterns, discoverTree, type PathElement } from '../discovery.js'
 
 const { ElementType, ParameterType } = EmberModel
 
@@ -311,5 +311,109 @@ describe('discoverTree', () => {
 		const found = await discoverTree(client, DiscoveryPatterns.parse('**'), limits, current)
 		expect(found.parameters.map(({ path }) => path)).toEqual(['1.1'])
 		expect(found.parameters[0].element.contents.type).toBe(ElementType.Parameter)
+	})
+})
+
+describe('discoveredPaths', () => {
+	/** A discovered element at a path of `Name:number` pairs, as `elements` reads them */
+	const at = (text: string) => {
+		const path = elements(text)
+		return { path: path.map(({ number }) => number).join('.'), elements: path }
+	}
+
+	it('gives each its numeric path, without the option', () => {
+		expect([...discoveredPaths([at('Inputs:1.Gain:2')], false)]).toEqual([['1.2', '1.2']])
+	})
+
+	// Some devices keep their identifiers while the numbers change
+	it('gives each its path by identifiers, with the option', () => {
+		expect([...discoveredPaths([at('Inputs:1.Ch1:3.Gain:2'), at('Outputs:2.Level:1')], true)]).toEqual([
+			['1.3.2', 'Inputs.Ch1.Gain'],
+			['2.1', 'Outputs.Level'],
+		])
+	})
+
+	// getElementByPath takes a number where a segment matches no identifier
+	it('stands an element without an identifier by its number', () => {
+		expect(discoveredPaths([at('Inputs:1.3.Gain:2')], true).get('1.3.2')).toBe('Inputs.3.Gain')
+	})
+
+	const inputs = (identifier: string) => ({
+		path: '1.2',
+		elements: [
+			{ number: 1, identifier: 'Inputs' },
+			{ number: 2, identifier },
+		],
+	})
+
+	// Legal in an identifier, and read back as they are
+	it.each(['Gain [dB]', 'Input[L]', 'Gain (dB)', 'Line In', 'Gain#2'])(
+		'gives a path by identifiers with %j',
+		(identifier) => {
+			expect(discoveredPaths([inputs(identifier)], true).get('1.2')).toBe(`Inputs.${identifier}`)
+		},
+	)
+
+	// What an action or feedback would read as another path (resolvePath), or can't split
+	it.each([
+		['a . (a segment separator)', 'Gain.L'],
+		['a / (read as .)', 'Gain/L'],
+		['a numeric path in its last brackets (read alone)', 'Input[1]'],
+		['a space at its end (trimmed)', 'Gain '],
+		['nothing', ''],
+	])('keeps the numeric path for an identifier with %s', (_name, identifier) => {
+		expect(discoveredPaths([inputs(identifier)], true).get('1.2')).toBe('1.2')
+	})
+
+	// The last brackets in the whole path count: a later segment's take precedence
+	it('keeps the numeric path for a numeric bracket on the way, but not one a later bracket outranks', () => {
+		const path = (first: string, last: string) => ({
+			path: '1.2',
+			elements: [
+				{ number: 1, identifier: first },
+				{ number: 2, identifier: last },
+			],
+		})
+		expect(discoveredPaths([path('Ch[3]', 'Gain')], true).get('1.2')).toBe('1.2')
+		expect(discoveredPaths([path('Ch[3]', 'Gain [dB]')], true).get('1.2')).toBe('Ch[3].Gain [dB]')
+	})
+
+	it('keeps a space within, or at the start of a segment after the first', () => {
+		expect(discoveredPaths([inputs(' Gain')], true).get('1.2')).toBe('Inputs. Gain')
+	})
+
+	// Identifiers that are digits would make a path read as numbers, finding other elements
+	it('keeps the numeric path where the identifiers make one of digits only', () => {
+		const found = {
+			path: '1.2',
+			elements: [
+				{ number: 1, identifier: '5' },
+				{ number: 2, identifier: '7' },
+			],
+		}
+		expect(discoveredPaths([found], true).get('1.2')).toBe('1.2')
+		// Digits standing for the elements' own numbers are their numeric path anyway
+		expect(discoveredPaths([{ path: '1.2', elements: [{ number: 1 }, { number: 2 }] }], true).get('1.2')).toBe('1.2')
+	})
+
+	it('gives a path by identifiers to the first element only, the rest keeping their numbers', () => {
+		const first = {
+			path: '1.2',
+			elements: [
+				{ number: 1, identifier: 'In' },
+				{ number: 2, identifier: 'Gain' },
+			],
+		}
+		const second = {
+			path: '1.3',
+			elements: [
+				{ number: 1, identifier: 'In' },
+				{ number: 3, identifier: 'Gain' },
+			],
+		}
+		expect([...discoveredPaths([first, second], true)]).toEqual([
+			['1.2', 'In.Gain'],
+			['1.3', '1.3'],
+		])
 	})
 })

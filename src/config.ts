@@ -48,6 +48,8 @@ export type EmberPlusConfig = {
 	discoveryNodeLimit?: number
 	/** The most parameters a discovery keeps. A config without it has discoveryLimitDefault */
 	discoveryParameterLimit?: number
+	/** Discovered parameters and functions known by their path by identifiers, not by numbers: their variables too */
+	discoveryByIdentifier?: boolean
 }
 
 export function GetConfigFields(): SomeCompanionConfigField[] {
@@ -132,7 +134,7 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			label: '',
 			width: 12,
 			value:
-				'Example: Inputs.*.Gain, Mixer.**, !Mixer.*.Meters.** finds every input gain, and everything below Mixer but its meters. Discovered parameters are listed in the actions and feedbacks; with Parameter - Values, they also get variables',
+				'Example: `Inputs.*.Gain, Mixer.**, !Mixer.*.Meters.**` finds every input gain, and everything below Mixer but its meters. Discovered parameters are listed in the actions and feedbacks; with Parameter - Values, they also get variables',
 		},
 		{
 			type: 'number',
@@ -159,6 +161,16 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			default: discoveryLimitDefault,
 			isVisibleExpression: `!!$(options:discoveryPatterns)`,
 			asInteger: true,
+		},
+		{
+			type: 'checkbox',
+			id: 'discoveryByIdentifier',
+			label: 'Discovered Paths by Identifier',
+			tooltip:
+				"Know discovered parameters and functions by their path of identifiers, eg Inputs.Ch1.Gain, rather than numbers, eg 1.3.2: in the dropdowns, the actions and feedbacks that use them, and the variables' names. For a device whose identifiers stay put while its numbers change. One whose identifiers can't make a path that reads back as itself (a . or / in one, a number in brackets, or a path another has) keeps its numbers",
+			width: 6,
+			default: false,
+			isVisibleExpression: `!!$(options:discoveryPatterns)`,
 		},
 		{
 			type: 'multidropdown',

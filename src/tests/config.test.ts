@@ -59,3 +59,13 @@ describe('discovery config options', () => {
 		},
 	)
 })
+
+describe('Discovered Paths by Identifier config option', () => {
+	it('is a checkbox, off by default, shown with patterns', () => {
+		expect(GetConfigFields().find((f) => f.id === 'discoveryByIdentifier')).toMatchObject({
+			type: 'checkbox',
+			default: false,
+			isVisibleExpression: '!!$(options:discoveryPatterns)',
+		})
+	})
+})
