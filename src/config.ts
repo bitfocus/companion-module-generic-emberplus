@@ -179,8 +179,7 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			width: 12,
 			choices: connectionVariableChoices,
 			default: connectionVariablesDefault,
-			tooltip:
-				"Parameter - Values: a variable for each parameter in use, by the configured paths, actions and feedbacks. Parameter - Streams: the same for stream parameters, such as meters, which update many times a second. Without them, use the Parameter Property feedback. Matrix - Target Names and Source Names: each configured matrix's signal names. Matrix - Connections: each target's connected sources. Matrix - Target Disposition: each target's connection disposition (tally, modified, pending or locked). Without them, use the Matrix Property feedback",
+			tooltip: 'Select which variable types the connection defines',
 		},
 		{
 			type: 'checkbox',
@@ -192,14 +191,6 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 				"Variables of number parameters hold the value as displayed: by the parameter's formula, or else divided by its factor. Off, they hold the device's value",
 		},
 		{
-			type: 'checkbox',
-			id: 'verbose',
-			label: 'Verbose Logs',
-			width: 6,
-			default: false,
-			tooltip: "Log the Ember+ library's debug output, and each registered parameter's full contents",
-		},
-		{
 			type: 'number',
 			id: 'rampInterval',
 			label: 'Ramp Step Interval (ms)',
@@ -208,8 +199,15 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			max: 1000,
 			step: 1,
 			default: rampIntervalDefault,
-			tooltip:
-				'How often Ramp Value sends a step. Shorter is smoother, but sends more messages: some devices may fall behind',
+			tooltip: 'How often Ramp Value sends a step. Shorter is smoother, but sends more messages.',
+		},
+		{
+			type: 'checkbox',
+			id: 'verbose',
+			label: 'Verbose Logs',
+			width: 6,
+			default: false,
+			tooltip: "Log the Ember+ library's debug output, and each registered parameter's full contents",
 		},
 	]
 }
