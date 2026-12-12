@@ -38,9 +38,9 @@ What is found:
 - **Functions** are listed in Invoke Function's dropdown.
 - **Matrices** are listed in the log, with their paths, to add to Paths to matrices if wanted. They aren't loaded.
 
-Discovered parameters and functions are known by their OID paths, eg `1.3.2`: in the dropdowns, so in the actions and feedbacks that use them, and in the variables' names. Tick **Discovered Paths by Identifier** to know them by their identifier paths instead, eg `Inputs.Ch1.Gain`, for a device whose identifiers stay the same while its OID paths change. An element whose identifier path doesn't read back as itself keeps its OID path: one with a `.` or `/` in an identifier, an OID path in brackets (as `Input[1]`, which a path field reads as the OID path `1`), spaces at either end of the path, or a path another element already has. Other brackets, as in `Gain [dB]`, and spaces within are fine. Changing the option changes the paths, so actions and feedbacks set up with the other kind keep it.
+Discovered parameters and functions are known by their OID paths, eg `1.3.2`: in the dropdowns, so in the actions and feedbacks that use them, and in the variables' names. Tick **Discovered Paths by Identifier** to define them by their identifier paths instead, eg `Inputs.Ch1.Gain`. An element whose identifier path doesn't read back as itself keeps its OID path: one with a `.` or `/` in an identifier, an OID path in brackets (as `Input[1]`, which a path field reads as the OID path `1`), spaces at either end of the path, or a path another element already has. Other brackets, as in `Gain [dB]`, and spaces within are fine. Changing the option changes the paths, so actions and feedbacks set up with the other kind keep it.
 
-The walk runs on connecting and after the config is saved, breadth-first, and only into the parts of the tree the patterns lead to. Each node walked is a request to the device, which then reports changes below it for as long as the connection lasts, so keep the patterns narrow on a large device. **Discovery Node Limit** and **Discovery Parameter Limit**, 2048 each by default, stop the walk with a warning in the log. A summary is logged after each walk.
+The walk runs on connecting and after the config is saved, breadth-first, and only into the parts of the tree the patterns lead to. Each node walked is a request to the device, which then reports changes below it for as long as the connection lasts, so keep the patterns narrow on a large device. **Discovery Node Limit** and **Discovery Parameter Limit**, stop the walk with a warning in the log. A summary is logged after each walk.
 
 ### Connection Variables
 
@@ -68,7 +68,7 @@ How often a Ramp Value action sends a step, in milliseconds, from 20 to 1000; 50
 
 ### Verbose Logs
 
-Logs the Ember+ library's debug output, under the source `ember plus`, the full contents of each parameter as it is registered, and each value as it arrives. The module's own debug messages are always logged.
+Logs the Ember+ library's debug output, under the source `ember plus`.
 
 ## Paths
 
@@ -100,7 +100,7 @@ Set Value Integer and Set Value Real take the value as it is displayed. The para
 
 Tick **Device Units** to give the value in the device's units instead: it is sent as it is, bypassing the parameter's formula and factor, and a relative change is added to the device's value. An Integer's value is rounded to a whole number; a Real's is sent with its fraction. With Device Units ticked, Learn fills in the device's value. For a parameter whose formula can't be computed, Learn fills in the device's value and ticks Device Units.
 
-On upgrading, Set Value Integer's Factor option of earlier versions is removed, and every such action takes the displayed value from then on, converted by the parameter's own formula or factor. An action whose Factor matched the parameter's factor sends what it did; any other, check, particularly on parameters with a formula, and use Learn to fill in the displayed value, or tick Device Units to give the device's value.
+Set Value Integer's Factor option of earlier versions is removed, and every such action takes the displayed value from then on, converted by the parameter's own formula or factor. An action whose Factor matched the parameter's factor sends what it did; any other, check, particularly on parameters with a formula, and use Learn to fill in the displayed value, or tick Device Units to give the device's value.
 
 Set Value ENUM finds an entry by name in the parameter's enumeration map, or else its enumeration, so a device whose entries aren't numbered from 0 is set correctly. An entry whose name begins with `~` is found with or without the `~`. A relative change steps through the entries in their order, passing over any outside the Minimum and Maximum.
 
@@ -174,9 +174,8 @@ The host accepts variables, and may be left empty to keep the currently configur
 
 ### Parameter Property
 
-Returns a property of a parameter to a button's local variable, chosen from:
+Returns a prope no formula or factor applied: the device's units, as Minimum, Maximum and Default Value are. Octet strings are returned as an array of bytes.
 
-- **Value**: the value as the device reports it, with no formula or factor applied: the device's units, as Minimum, Maximum and Default Value are. Octet strings are returned as an array of bytes.
 - **Value by Formula / Factor**: the value as a number, by the parameter's formula, or else divided by its factor: what Set Value Integer and Set Value Real take, and what the parameter variables hold with Apply Formula and Factor on. A parameter with neither returns its value as reported; an enumeration, its number.
 - **Value with Units**: the value by its formula or factor, formatted by the parameter's format, with its unit, eg `-12.5 dB`.
 - **Minimum by Formula / Factor**, **Maximum by Formula / Factor** and **Step by Formula / Factor**: the same for its range, lower end first, and its step. An enumeration stating no range takes its entries'; an integer stating no step takes 1. A real without a step has none.
